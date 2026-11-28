@@ -14,6 +14,7 @@ export async function onRequestGet({ request, env }) {
   const trials = await env.DB.prepare('SELECT COUNT(*) AS n FROM trial_registry WHERE kind = ?').bind('email').first();
   return json({
     ok: true, trialsGiven: trials.n,
+    suspicious: (log.results || []).filter((x) => x.kind === 'ip_suspeito').map((x) => ({ uid: x.uid, name: x.name, handle: x.handle, why: 'Mesma internet de ' + x.detail + (x.detail === '1' ? ' outro teste' : ' outros testes') + ' em 24h', at: x.created_at })),
     denied: (log.results || []).filter((x) => x.kind === 'trial_negado').map((x) => ({ uid: x.uid, name: x.name, handle: x.handle, why: 'Mesmo ' + (KIND[x.detail] || x.detail) + ' de um teste anterior', at: x.created_at })),
     blocked: blocked.results || [], badOrders: badOrders.results || [], sameIp: sameIp.results || []
   });

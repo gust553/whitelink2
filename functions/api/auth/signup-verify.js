@@ -52,6 +52,17 @@ export async function onRequestPost({ request, env, waitUntil }) {
       .bind('trial_negado', userId, usedBy, clientIp(request), now).run();
   }
   if (!used) {
+    // Alerta (não bloqueia): mesma internet de outro teste grátis nas últimas 24h
+    const ip = clientIp(request);
+    if (ip && ip !== '0.0.0.0') {
+      const r = await env.DB.prepare(
+        `SELECT COUNT(DISTINCT s.user_id) AS n FROM sessions s JOIN users u ON u.id = s.user_id
+         WHERE s.ip = ? AND u.id <> ? AND u.trial_until IS NOT NULL AND u.created_at >= ?`).bind(ip, userId, now - DAY).first();
+      if (r && r.n > 0) {
+        await env.DB.prepare('INSERT INTO fraud_log (kind, user_id, detail, ip, created_at) VALUES (?, ?, ?, ?, ?)')
+          .bind('ip_suspeito', userId, String(r.n), ip, now).run();
+      }
+    }
     for (const [k, h] of hashes) {
       await env.DB.prepare('INSERT OR IGNORE INTO trial_registry (kind, value_hash, created_at) VALUES (?, ?, ?)').bind(k, h, now).run();
     }

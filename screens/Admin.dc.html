@@ -450,7 +450,7 @@ class Component extends DCLogic {
     };
     if (v.home) {
       const a = d.alerts;
-      v.alerts = [[a.toCheck, 'pagamentos para conferir', () => this.go('pagamentos'), '#F2C14E'], [a.unread, 'conversas esperando resposta', () => this.go('suporte'), '#B9A6FF'], [a.expiring, 'planos vencendo em 3 dias', () => { this.setState({ f: 'todos' }); this.go('clientes'); }, '#8FE3FF'], [a.blockedTrials, 'testes negados pelo antifraude (7 dias)', () => this.go('mais', 'antifraude'), '#FF8A9B']]
+      v.alerts = [[a.toCheck, 'pagamentos para conferir', () => this.go('pagamentos'), '#F2C14E'], [a.unread, 'conversas esperando resposta', () => this.go('suporte'), '#B9A6FF'], [a.expiring, 'planos vencendo em 3 dias', () => { this.setState({ f: 'todos' }); this.go('clientes'); }, '#8FE3FF'], [a.blockedTrials, 'testes negados pelo antifraude (7 dias)', () => this.go('mais', 'antifraude'), '#FF8A9B'], [a.suspiciousTrials, 'testes suspeitos: mesma internet (7 dias)', () => this.go('mais', 'antifraude'), '#FFB86B']]
         .filter((x) => x[0]).map((x) => ({ n: x[0], t: x[1], go: x[2], style: 'border-color: ' + x[3] + '55' }));
       v.money = [{ v: d.money.mrr, l: 'receita por mês (MRR)' }, { v: d.money.rev30, l: d.money.rev30n + ' pagamentos em 30 dias' }, { v: d.money.today, l: d.money.todayN + ' pagamentos hoje' }, { v: d.kpis.conv + '%', l: 'clientes que pagam' }];
       v.kpis = [{ v: d.kpis.users, l: 'clientes (' + d.kpis.newToday + ' hoje)' }, { v: d.kpis.trials, l: 'no teste grátis' }, { v: d.kpis.ouro, l: 'no Ouro' }, { v: d.kpis.diamante, l: 'no Diamante' }];
@@ -537,8 +537,9 @@ class Component extends DCLogic {
       v.noRewards = !v.rewards.length;
     }
     if (v.fraud) {
-      v.fraudKpis = [{ v: d.trialsGiven, l: 'testes grátis dados' }, { v: d.denied.length, l: 'testes negados' }, { v: d.blocked.length, l: 'clientes bloqueados' }];
+      v.fraudKpis = [{ v: d.trialsGiven, l: 'testes grátis dados' }, { v: (d.suspicious || []).length, l: 'testes suspeitos' }, { v: d.denied.length, l: 'testes negados' }, { v: d.blocked.length, l: 'clientes bloqueados' }];
       v.fraudGroups = [
+        { t: 'Testes suspeitos (mesma internet de outro teste em 24h)', rows: (d.suspicious || []).map((x) => ({ t: (x.name || 'Conta apagada') + (x.handle ? ' (@' + x.handle + ')' : ''), d: x.why + ' · ' + fmtD(x.at), go: () => x.uid && this.openUser(x.uid) })), empty: (d.suspicious || []).length ? '' : 'Nenhum.' },
         { t: 'Testes negados (repetiram dados)', rows: d.denied.map((x) => ({ t: (x.name || 'Conta apagada') + (x.handle ? ' (@' + x.handle + ')' : ''), d: x.why + ' · ' + fmtD(x.at), go: () => x.uid && this.openUser(x.uid) })), empty: d.denied.length ? '' : 'Nenhum.' },
         { t: 'Mesmo endereço de internet em 3+ contas (7 dias)', rows: d.sameIp.map((x) => ({ t: x.ip, d: x.n + ' contas', go: () => {} })), empty: d.sameIp.length ? '' : 'Nenhum.' },
         { t: 'Pagamentos bloqueados', rows: d.badOrders.map((x) => ({ t: x.name + ' · ' + x.code, d: (x.note || '') + ' · ' + fmtD(x.created_at), go: () => this.openOrder(x.code) })), empty: d.badOrders.length ? '' : 'Nenhum.' },

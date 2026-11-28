@@ -20,6 +20,7 @@ export async function onRequestGet({ request, env }) {
   const toCheck = await one("SELECT COUNT(*) AS n FROM orders WHERE status = 'conferir'");
   const unread = await one('SELECT COUNT(DISTINCT user_id) AS n FROM support_msgs m WHERE from_admin = 0 AND id > COALESCE((SELECT MAX(id) FROM support_msgs a WHERE a.user_id = m.user_id AND a.from_admin = 1), 0)');
   const blockedTrials = await one("SELECT COUNT(*) AS n FROM fraud_log WHERE kind = 'trial_negado' AND created_at >= ?", now - 7 * DAY);
+  const suspiciousTrials = await one("SELECT COUNT(*) AS n FROM fraud_log WHERE kind = 'ip_suspeito' AND created_at >= ?", now - 7 * DAY);
   const expiring = await one("SELECT COUNT(*) AS n FROM users WHERE plan <> 'prata' AND plan_until BETWEEN ? AND ?", now, now + 3 * DAY);
   const sig = await env.DB.prepare('SELECT created_at FROM users WHERE created_at >= ?').bind(now - 14 * DAY).all();
   const series = Array.from({ length: 14 }, () => 0);
@@ -31,7 +32,7 @@ export async function onRequestGet({ request, env }) {
     ok: true,
     kpis: { users: total.n, newToday: newToday.n, trials: trials.n, ouro: ouro.n, diamante: dia.n, paying, conv: total.n ? Math.round(paying / total.n * 1000) / 10 : 0 },
     money: { mrr: brl(Math.round(mrr)), rev30: brl(rev30.c), rev30n: rev30.n, today: brl(revToday.c), todayN: revToday.n },
-    alerts: { toCheck: toCheck.n, unread: unread.n, blockedTrials: blockedTrials.n, expiring: expiring.n },
+    alerts: { toCheck: toCheck.n, unread: unread.n, blockedTrials: blockedTrials.n, suspiciousTrials: suspiciousTrials.n, expiring: expiring.n },
     series
   });
 }
