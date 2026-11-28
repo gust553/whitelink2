@@ -59,21 +59,22 @@ body{min-height:100vh;min-height:100dvh}
     <div class="perk"><span aria-hidden="true">💎</span><span>3 dias grátis com tudo do Diamante. Depois continua no Prata, também grátis.</span></div>
     <label class="f">Seu nome<input class="in" id="sName" autocomplete="name" required maxlength="60"></label>
     <label class="f">E-mail<input class="in" id="sEmail" type="email" autocomplete="email" required></label>
-    <label class="f">Celular com DDD (vamos mandar um código por SMS)<input class="in" id="sPhone" type="tel" inputmode="numeric" placeholder="(11) 99999-9999" required></label>
-    <label class="f">@ do Instagram que vai usar na página<input class="in" id="sIg" placeholder="@seuperfil" required></label>
+    <label class="f">Celular com DDD (WhatsApp)<input class="in" id="sPhone" type="tel" inputmode="numeric" placeholder="(11) 99999-9999" required></label>
+    <label class="f">@ do Instagram (opcional)<input class="in" id="sIg" placeholder="@seuperfil" autocomplete="off"></label>
     <label class="f">Endereço da sua página
       <div class="pre"><span>whitelink.site/</span><input class="in" id="sHandle" placeholder="seunome" required autocomplete="off"></div>
       <span id="sHMsg" class="muted" style="font-size:13px"></span></label>
     <label class="f">Senha (mínimo 8, com letras e números)<input class="in" id="sPw" type="password" autocomplete="new-password" required></label>
-    <label class="f">Código de indicação (opcional)<input class="in" id="sRef" maxlength="30"></label>
+    <button class="link" type="button" id="sRefBtn" style="align-self:flex-start;padding:0">Tenho um código de indicação</button>
+    <label class="f hide" id="sRefWrap">Código de indicação<input class="in" id="sRef" maxlength="30"></label>
     <label class="ck"><input type="checkbox" id="sTerms"><span>Li e aceito os <a href="/termos" target="_blank">Termos de uso</a> e a <a href="/privacidade" target="_blank">Política de privacidade</a></span></label>
     <div class="err" id="sErr"></div>
-    <button class="btn" type="submit" id="sBtn">Receber código por SMS</button>
+    <button class="btn" type="submit" id="sBtn">Criar minha conta grátis</button>
   </form>
 
   <!-- CÓDIGO -->
   <form id="fCode" class="card hide" style="display:flex;flex-direction:column;gap:14px">
-    <h1>Digite o código</h1>
+    <h1 id="cTitle">Digite o código</h1>
     <p class="muted" style="margin:0" id="cTxt"></p>
     <div class="warn hide" id="cTest"></div>
     <input class="in code" id="cCode" inputmode="numeric" maxlength="6" placeholder="000000" autocomplete="one-time-code" required>
@@ -106,7 +107,10 @@ body{min-height:100vh;min-height:100dvh}
   const $ = WL.$;
   let codeId = null, flow = null;
   const forms = ['fLogin', 'fSign', 'fCode', 'fReset', 'done'];
+  let viewedSign = false;
+  function track(n, d) { try { if (window.fbq) fbq('trackCustom', n, d || {}); } catch (e) {} }
   function show(id) {
+    if (id === 'fSign' && !viewedSign) { viewedSign = true; track('CadastroAberto'); }
     forms.forEach((f) => $(f).classList.toggle('hide', f !== id));
     $('tabs').classList.toggle('hide', !(id === 'fLogin' || id === 'fSign'));
     $('tLogin').classList.toggle('on', id === 'fLogin');
@@ -122,7 +126,9 @@ body{min-height:100vh;min-height:100dvh}
 
   const qs = new URLSearchParams(location.search);
   if (qs.get('h')) $('sHandle').value = qs.get('h');
-  if (qs.get('ref')) $('sRef').value = qs.get('ref');
+  function showRef() { $('sRefWrap').classList.remove('hide'); $('sRefBtn').classList.add('hide'); }
+  $('sRefBtn').onclick = () => { showRef(); $('sRef').focus(); };
+  if (qs.get('ref')) { $('sRef').value = qs.get('ref'); showRef(); }
   // para onde voltar depois de entrar (só páginas do próprio site)
   const nx = qs.get('next') || '';
   const NEXT = /^\/(?!\/)[\w\-\/?=&.%]*$/.test(nx) ? nx : '/painel';
@@ -143,12 +149,16 @@ body{min-height:100vh;min-height:100dvh}
 
   function codeScreen(d, f, text) {
     codeId = d.codeId; flow = f;
-    $('cTxt').textContent = text.replace('{n}', d.phoneEnd || '');
-    $('cTest').classList.toggle('hide', !d.testMode);
-    if (d.testMode) $('cTest').textContent = 'Modo de teste: o envio de SMS ainda não foi ligado. Seu código é ' + d.testCode + '.';
+    const demo = !!(d.testMode && d.testCode);
+    $('cTxt').textContent = demo
+      ? (f === 'reset' ? 'Seu código já está preenchido. Escolha a nova senha e confirme.' : 'Tudo certo! Seu código de confirmação já está preenchido. É só confirmar.')
+      : text.replace('{n}', d.phoneEnd || '');
+    $('cTest').classList.add('hide');
     $('cPwWrap').classList.toggle('hide', f !== 'reset');
-    $('cCode').value = ''; $('cPw').value = '';
-    show('fCode'); $('cCode').focus();
+    $('cCode').value = demo ? String(d.testCode) : ''; $('cPw').value = '';
+    $('cTitle').textContent = demo && f === 'signup' ? 'Confirme seu cadastro' : 'Digite o código';
+    $('cBtn').textContent = demo && f === 'signup' ? 'Liberar meu teste grátis' : 'Confirmar';
+    show('fCode'); (demo && f === 'signup' ? $('cBtn') : $('cCode')).focus();
   }
 
   $('fLogin').addEventListener('submit', async (e) => {
@@ -163,12 +173,13 @@ body{min-height:100vh;min-height:100dvh}
   $('fSign').addEventListener('submit', async (e) => {
     e.preventDefault();
     WL.busy($('sBtn'), true, 'Enviando…');
+    track('CadastroEnviado');
     const d = await WL.api('auth/signup-start', 'POST', {
       name: $('sName').value, email: $('sEmail').value, phone: $('sPhone').value, instagram: $('sIg').value,
       handle: $('sHandle').value, password: $('sPw').value, ref: $('sRef').value, terms: $('sTerms').checked
     });
     WL.busy($('sBtn'), false);
-    if (!d.ok) { $('sErr').textContent = d.error; return; }
+    if (!d.ok) { $('sErr').textContent = d.error; track('CadastroErro', { erro: String(d.error || '').slice(0, 60) }); return; }
     codeScreen(d, 'signup', 'Enviamos um código de 6 dígitos por SMS para o celular final {n}. Ele vale por 15 minutos.');
   });
 

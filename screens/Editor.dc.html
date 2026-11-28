@@ -105,7 +105,7 @@
       <div class="phone">
         <style>{{customCss}}</style>
         <div class="ph {{tcls}} {{pvCls}}" style="{{phStyle}}"><div class="ph-bg"></div><sc-if value="{{hasPvCover}}" hint-placeholder-val="{{ false }}"><div class="pv-cover" style="{{pvCover}}"></div></sc-if><div class="ph-tag">NOVO!</div><div class="ph-in">
-          <div class="ph-head"><sc-if value="{{avImg}}" hint-placeholder-val="{{ false }}"><div class="ph-av has-img"><img src="{{avImg}}" alt=""></div></sc-if><sc-if value="{{noAvImg}}" hint-placeholder-val="{{ true }}"><div class="ph-av">{{initials}}</div></sc-if><div class="ph-name">{{pageTitle}}</div><div class="ph-handle">@{{instagram}}</div><sc-if value="{{bio}}" hint-placeholder-val="{{ false }}"><div class="ph-bio">{{bio}}</div></sc-if><div class="ph-orn"></div></div>
+          <div class="ph-head"><sc-if value="{{avImg}}" hint-placeholder-val="{{ false }}"><div class="ph-av has-img"><img src="{{avImg}}" alt=""></div></sc-if><sc-if value="{{noAvImg}}" hint-placeholder-val="{{ true }}"><div class="ph-av">{{initials}}</div></sc-if><div class="ph-name">{{pageTitle}}</div><div class="ph-handle">{{igAt}}</div><sc-if value="{{bio}}" hint-placeholder-val="{{ false }}"><div class="ph-bio">{{bio}}</div></sc-if><div class="ph-orn"></div></div>
           <sc-for list="{{visible}}" as="v" hint-placeholder-count="4"><div class="{{v.cls}}" style="{{v.pStyle}}">{{v.title}}</div></sc-for>
           <sc-if value="{{showBrand}}" hint-placeholder-val="{{ true }}"><div class="ph-foot">Crie a sua com WhiteLink</div></sc-if>
         </div></div>
@@ -232,7 +232,7 @@
         <div class="phone">
         <style>{{customCss}}</style>
         <div class="ph {{tcls}} {{pvCls}}" style="{{phStyle}}"><div class="ph-bg"></div><sc-if value="{{hasPvCover}}" hint-placeholder-val="{{ false }}"><div class="pv-cover" style="{{pvCover}}"></div></sc-if><div class="ph-tag">NOVO!</div><div class="ph-in">
-          <div class="ph-head"><sc-if value="{{avImg}}" hint-placeholder-val="{{ false }}"><div class="ph-av has-img"><img src="{{avImg}}" alt=""></div></sc-if><sc-if value="{{noAvImg}}" hint-placeholder-val="{{ true }}"><div class="ph-av">{{initials}}</div></sc-if><div class="ph-name">{{pageTitle}}</div><div class="ph-handle">@{{instagram}}</div><sc-if value="{{bio}}" hint-placeholder-val="{{ false }}"><div class="ph-bio">{{bio}}</div></sc-if><div class="ph-orn"></div></div>
+          <div class="ph-head"><sc-if value="{{avImg}}" hint-placeholder-val="{{ false }}"><div class="ph-av has-img"><img src="{{avImg}}" alt=""></div></sc-if><sc-if value="{{noAvImg}}" hint-placeholder-val="{{ true }}"><div class="ph-av">{{initials}}</div></sc-if><div class="ph-name">{{pageTitle}}</div><div class="ph-handle">{{igAt}}</div><sc-if value="{{bio}}" hint-placeholder-val="{{ false }}"><div class="ph-bio">{{bio}}</div></sc-if><div class="ph-orn"></div></div>
           <sc-for list="{{visible}}" as="v" hint-placeholder-count="4"><div class="{{v.cls}}" style="{{v.pStyle}}">{{v.title}}</div></sc-for>
           <sc-if value="{{showBrand}}" hint-placeholder-val="{{ true }}"><div class="ph-foot">Crie a sua com WhiteLink</div></sc-if>
         </div></div>
@@ -421,7 +421,7 @@ class Component extends DCLogic {
     const close = () => this.setState({ sheet: null, editing: null });
     return {
       loading: s.loading, ready: !s.loading,
-      handle: pgH, instagram: u.instagram, pageUrl: '/' + pgH,
+      handle: pgH, instagram: u.instagram, igAt: u.instagram ? '@' + u.instagram : '', pageUrl: '/' + pgH,
       customCss: DC.html(useC && window.WL_customCss ? window.WL_customCss(s.custom) : ''),
       multi: plan === 2 || (s.pages || []).length > 0, isExtra: !!(s.page && s.page.id),
       pageTabs: [{ id: 0, handle: u.handle }].concat(s.pages || []).map((p) => ({ name: '/' + p.handle, sel: (s.page && s.page.id || 0) === p.id, go: () => { if ((s.page && s.page.id || 0) === p.id) return; DC.setPage(p.id, p.handle); location.reload(); } })),

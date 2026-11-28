@@ -9,11 +9,12 @@ export async function onRequestPost({ request, env }) {
   const email = cleanEmail(b.email);
   const phone = cleanPhone(b.phone);
   const handle = cleanHandle(b.handle);
-  const instagram = cleanInstagram(b.instagram);
+  const igRaw = String(b.instagram || '').trim();
+  const instagram = igRaw ? cleanInstagram(igRaw) : '';
   if (name.length < 2) return fail('Escreva seu nome.');
   if (!email) return fail('E-mail inválido.');
   if (!phone) return fail('Celular inválido. Use DDD + número, ex.: (11) 99999-9999.');
-  if (!instagram) return fail('Escreva o @ do Instagram.');
+  if (igRaw && !instagram) return fail('@ do Instagram inválido. Deixe em branco se preferir.');
   if (!handle) return fail('Endereço inválido. Use de 3 a 30 letras, números, ponto ou _.');
   if (!passwordOk(b.password)) return fail('A senha precisa ter pelo menos 8 caracteres, com letras e números.');
   if (!b.terms) return fail('Aceite os Termos de uso e a Política de privacidade.');

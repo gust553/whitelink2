@@ -16,6 +16,7 @@
     <sc-if value="{{ready}}" hint-placeholder-val="{{ true }}">
     <div>
       <div class="list" style="margin-top: 6px">
+        <button class="row" onClick="{{openIg}}"><span class="row-tx"><b>Instagram</b><span>{{igLabel}}</span></span><span class="chev">›</span></button>
         <button class="row" onClick="{{openEmail}}"><span class="row-tx"><b>E-mail</b><span>{{email}}</span></span><span class="chev">›</span></button>
         <button class="row" onClick="{{openPhone}}"><span class="row-tx"><b>Celular</b><span>termina em {{phoneEnd}}</span></span><span class="chev">›</span></button>
         <button class="row" onClick="{{openPass}}"><span class="row-tx"><b>Senha</b><span>••••••••</span></span><span class="chev">›</span></button>
@@ -40,6 +41,7 @@
       <div class="sheet" onClick="{{stop}}">
         <div class="grab"></div>
         <h2>{{sheetTitle}}</h2>
+        <sc-if value="{{isIg}}" hint-placeholder-val="{{ false }}"><label class="fld">@ do Instagram que aparece na sua página<input class="inp" value="{{f.instagram}}" onInput="{{setIg}}" placeholder="@seuperfil" autocomplete="off"></label></sc-if>
         <sc-if value="{{isEmail}}" hint-placeholder-val="{{ false }}"><label class="fld">Novo e-mail<input class="inp" type="email" value="{{f.email}}" onInput="{{setEmail}}" autocomplete="email"></label></sc-if>
         <sc-if value="{{isPass}}" hint-placeholder-val="{{ false }}"><label class="fld">Nova senha<input class="inp" type="password" value="{{f.password}}" onInput="{{setPassword}}" autocomplete="new-password" placeholder="8 ou mais, com letras e números"></label></sc-if>
         <sc-if value="{{needCurrent}}" hint-placeholder-val="{{ false }}"><label class="fld">Senha atual<input class="inp" type="password" value="{{f.current}}" onInput="{{setCurrent}}" autocomplete="current-password"></label></sc-if>
@@ -75,14 +77,15 @@ class Component extends DCLogic {
     if (this.state.done) { this.setState({ mode: '' }); return; }
     this.setState({ busy: true, err: '' });
     let r;
-    if (m === 'email') r = await DC.api('account', 'PUT', { email: f.email, current: f.current });
+    if (m === 'ig') r = await DC.api('account', 'PUT', { instagram: f.instagram || '' });
+    else if (m === 'email') r = await DC.api('account', 'PUT', { email: f.email, current: f.current });
     else if (m === 'pass') r = await DC.api('account', 'PUT', { password: f.password, current: f.current });
     else if (m === 'phone') {
       r = await DC.api('account/phone', 'POST', { phone: f.phone });
       if (r.ok) { this.setState({ busy: false, mode: 'code', f: Object.assign({}, f, { codeId: r.codeId, newEnd: r.phoneEnd, testCode: r.testCode || '' }) }); return; }
     } else if (m === 'code') r = await DC.api('account/phone', 'POST', { codeId: f.codeId, code: f.code });
     if (!r.ok) { this.setState({ busy: false, err: r.error || 'Não deu certo. Tente de novo.' }); return; }
-    const msg = { email: 'E-mail trocado ✓', pass: 'Senha trocada ✓. Os outros aparelhos foram desconectados.', code: 'Celular trocado ✓' }[m];
+    const msg = { ig: 'Instagram salvo ✓', email: 'E-mail trocado ✓', pass: 'Senha trocada ✓. Os outros aparelhos foram desconectados.', code: 'Celular trocado ✓' }[m];
     this.setState({ busy: false, done: msg });
     this.load();
   }
@@ -93,14 +96,14 @@ class Component extends DCLogic {
     const out = async (id) => { await DC.api('account' + (id ? '?id=' + id : ''), 'DELETE'); this.load(); };
     return {
       loading: false, ready: true, email: d.email, phoneEnd: d.phoneEnd,
-      openEmail: () => this.open('email'), openPhone: () => this.open('phone'), openPass: () => this.open('pass'),
+      openIg: () => this.setState({ mode: 'ig', f: { instagram: d.instagram ? '@' + d.instagram : '' }, err: '', done: '' }), igLabel: d.instagram ? '@' + d.instagram : 'Adicionar', openEmail: () => this.open('email'), openPhone: () => this.open('phone'), openPass: () => this.open('pass'),
       sessions: d.sessions.map((s) => ({ name: s.name, sub: 'Entrou em ' + new Date(s.at).toLocaleDateString('pt-BR'), current: s.current, other: !s.current, out: () => out(s.id) })),
       many: others.length > 1, outAll: () => out(''),
       waDelete: 'https://wa.me/5511993931841?text=' + encodeURIComponent('Olá! Quero apagar minha conta do WhiteLink (' + d.email + ').'),
-      sheet: !!m, sheetTitle: { email: 'Trocar e-mail', pass: 'Trocar senha', phone: 'Trocar celular', code: 'Confirmar celular' }[m] || '',
-      isEmail: m === 'email', isPass: m === 'pass', isPhone: m === 'phone', isCode: m === 'code', needCurrent: m === 'email' || m === 'pass',
+      sheet: !!m, sheetTitle: { ig: 'Instagram', email: 'Trocar e-mail', pass: 'Trocar senha', phone: 'Trocar celular', code: 'Confirmar celular' }[m] || '',
+      isIg: m === 'ig', isEmail: m === 'email', isPass: m === 'pass', isPhone: m === 'phone', isCode: m === 'code', needCurrent: m === 'email' || m === 'pass',
       f: f, testCode: f.testCode || '',
-      setEmail: (e) => this.setF('email', e.target.value), setPassword: (e) => this.setF('password', e.target.value),
+      setIg: (e) => this.setF('instagram', e.target.value), setEmail: (e) => this.setF('email', e.target.value), setPassword: (e) => this.setF('password', e.target.value),
       setCurrent: (e) => this.setF('current', e.target.value), setPhone: (e) => this.setF('phone', e.target.value), setCode: (e) => this.setF('code', e.target.value),
       err: this.state.err, done: this.state.done, busy: this.state.busy,
       btnLabel: this.state.done ? 'Fechar' : this.state.busy ? 'Aguarde…' : m === 'phone' ? 'Mandar código' : m === 'code' ? 'Confirmar' : 'Salvar',

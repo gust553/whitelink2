@@ -159,7 +159,7 @@ export async function onRequestGet(context) {
     <div class="ph-head">
       ${av}
       <div class="ph-name">${escapeHtml(title)}${verified}</div>
-      <a class="ph-handle" href="https://instagram.com/${escapeHtml(u.instagram)}" target="_blank" rel="noopener">@${escapeHtml(u.instagram)}</a>
+      ${u.instagram ? `<a class="ph-handle" href="https://instagram.com/${escapeHtml(u.instagram)}" target="_blank" rel="noopener">@${escapeHtml(u.instagram)}</a>` : ''}
       ${prof.bio ? `<div class="ph-bio">${escapeHtml(prof.bio)}</div>` : ''}
       <div class="ph-orn"></div>
     </div>

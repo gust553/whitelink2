@@ -565,7 +565,7 @@ class Component extends DCLogic {
       const planTxt = u.trial ? 'Teste Diamante até ' + fmtD(u.until) : u.plan === 'prata' ? 'Prata (grátis)' : PN[u.plan] + ' até ' + fmtDay(u.until);
       v.ud = {
         name: u.name,
-        kv: [['Plano', planTxt], ['E-mail', u.email], ['Celular', u.phone], ['Instagram', '@' + u.instagram], ['Página', 'whitelink.site/' + u.handle], ['Visitas', String(u.visits)], ['Cadastro', fmtD(u.createdAt)], ['Indicou', u.referrals + ' amigos'], ['Indicado por', u.referredBy || '—'], ['Situação', u.status]].map((x) => ({ k: x[0], v: x[1] })),
+        kv: [['Plano', planTxt], ['E-mail', u.email], ['Celular', u.phone], ['Instagram', u.instagram ? '@' + u.instagram : '—'], ['Página', 'whitelink.site/' + u.handle], ['Visitas', String(u.visits)], ['Cadastro', fmtD(u.createdAt)], ['Indicou', u.referrals + ' amigos'], ['Indicado por', u.referredBy || '—'], ['Situação', u.status]].map((x) => ({ k: x[0], v: x[1] })),
         planOpts: [['ouro', 'Ouro'], ['diamante', 'Diamante'], ['agencia', 'Agência'], ['prata', 'Prata']].map((p) => ({ v: p[0], n: p[1], sel: sh.plan === p[0] })),
         setPlan: (e) => this.setState({ sheet: Object.assign({}, this.state.sheet, { plan: e.target.value }) }),
         days: sh.days, setDays: (e) => this.setState({ sheet: Object.assign({}, this.state.sheet, { days: e.target.value }) }),

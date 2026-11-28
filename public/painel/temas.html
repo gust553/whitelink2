@@ -66,7 +66,7 @@ class Component extends DCLogic {
     const c = T.find((t) => t[1] === s.sel);
     const title = s.title || u.name || 'Seu Nome';
     return {
-      name: title, ig: u.instagram, ini: title.split(/\s+/).map((w) => w[0] || '').join('').slice(0, 2).toUpperCase(),
+      name: title, ig: u.instagram || 'seuperfil', ini: title.split(/\s+/).map((w) => w[0] || '').join('').slice(0, 2).toUpperCase(),
       filters: F.map((n, i) => ({ name: n, sel: s.f === i, pick: () => this.setState({ f: i }) })),
       themes: list.map((t) => ({
         name: t[0], tcls: 't-' + t[1], locked: t[2] > lvl, inUse: t[1] === curKey,

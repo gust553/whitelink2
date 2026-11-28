@@ -18,7 +18,8 @@ export async function onRequestPost({ request, env, waitUntil }) {
   let device = getCookie(request, 'wl_d');
   const newDevice = !device || device.length !== 32;
   if (newDevice) device = randomHex(16);
-  const keys = [['email', p.email], ['phone', p.phone], ['instagram', p.instagram], ['device', device]];
+  const keys = [['email', p.email], ['phone', p.phone], ['device', device]];
+  if (p.instagram) keys.push(['instagram', p.instagram]);
   const hashes = [];
   for (const [k, v] of keys) hashes.push([k, await sha256(k + ':' + v)]);
   let used = false, usedBy = '';
