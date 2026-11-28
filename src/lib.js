@@ -243,6 +243,7 @@ let schemaReady = false;
 export async function ensureSchema(env) {
   if (schemaReady) return;
   const S = [
+    "CREATE TABLE IF NOT EXISTS admin_totp (user_id INTEGER PRIMARY KEY, secret TEXT, pending TEXT, enabled INTEGER NOT NULL DEFAULT 0, last_step INTEGER NOT NULL DEFAULT 0, backup TEXT NOT NULL DEFAULT '[]', enabled_at INTEGER)",
     'CREATE TABLE IF NOT EXISTS page_data (user_id INTEGER PRIMARY KEY, blocks TEXT NOT NULL, appearance TEXT, updated_at INTEGER NOT NULL)',
     'CREATE TABLE IF NOT EXISTS contacts (id INTEGER PRIMARY KEY AUTOINCREMENT, user_id INTEGER NOT NULL, name TEXT, phone TEXT, email TEXT, source TEXT, created_at INTEGER NOT NULL)',
     'CREATE INDEX IF NOT EXISTS idx_contacts_user ON contacts(user_id, created_at)',
@@ -412,7 +413,12 @@ export async function requireAdmin(env, request, opts = {}) {
   if (!u.is_admin) return [null, fail('Acesso só para o admin.', 403)];
   if (!opts.skip2fa) {
     const ok = await env.DB.prepare('SELECT until FROM admin_2fa WHERE token_hash = ? AND until > ?').bind(await sha256(getCookie(request, 'wl_s')), Date.now()).first();
-    if (!ok) return [null, fail('Confirme com o código por SMS.', 401, { need2fa: true })];
+    if (!ok) return [null, fail('Confirme com o código de segurança.', 401, { need2fa: true })];
+    // o admin só funciona depois de ligar o aplicativo autenticador
+    if (!opts.allowNoTotp) {
+      const t = await env.DB.prepare('SELECT enabled FROM admin_totp WHERE user_id = ?').bind(u.id).first();
+      if (!t || !t.enabled) return [null, fail('Ative o aplicativo autenticador para usar o admin.', 403, { needTotp: true })];
+    }
   }
   return [u, null];
 }
