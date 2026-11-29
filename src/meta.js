@@ -1,5 +1,6 @@
 // Meta (Facebook/Instagram Ads): API de Conversões, enviada pelo servidor.
 // Liga sozinho quando as variáveis META_PIXEL_ID (4293861087575730) e META_CAPI_TOKEN existem na Cloudflare.
+// Segundo pixel (6WIN): META_PIXEL_ID_2 (1126912993513682) e META_CAPI_TOKEN_2. Cada evento vai para os dois.
 // Os eventos do servidor usam o mesmo event_id do pixel do navegador, então a Meta não conta em dobro.
 import { sha256, clientIp, getCookie } from './lib.js';
 
@@ -38,21 +39,27 @@ async function userData(u, a) {
   return d;
 }
 
-async function send(env, events) {
-  if (!env.META_PIXEL_ID || !env.META_CAPI_TOKEN) return;
+async function sendTo(env, pixelId, token, events) {
   const ctl = new AbortController();
   const t = setTimeout(() => ctl.abort(), 4000);
   try {
     const body = { data: events };
     if (env.META_TEST_CODE) body.test_event_code = env.META_TEST_CODE;
-    const r = await fetch(GRAPH + env.META_PIXEL_ID + '/events?access_token=' + encodeURIComponent(env.META_CAPI_TOKEN), {
+    const r = await fetch(GRAPH + pixelId + '/events?access_token=' + encodeURIComponent(token), {
       method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body), signal: ctl.signal
     });
     // aparece em Cloudflare → whitelink → Observability → Logs
     const txt = (await r.text()).slice(0, 300);
-    console.log('[meta-capi]', r.status, events.map((e) => e.event_name + ':' + e.event_id).join(','), r.ok ? txt : 'ERRO ' + txt);
-  } catch (e) { console.log('[meta-capi] falhou', String(e && e.message || e)); /* falha de rede não pode quebrar o site */ }
+    console.log('[meta-capi]', pixelId, r.status, events.map((e) => e.event_name + ':' + e.event_id).join(','), r.ok ? txt : 'ERRO ' + txt);
+  } catch (e) { console.log('[meta-capi] falhou', pixelId, String(e && e.message || e)); /* falha de rede não pode quebrar o site */ }
   clearTimeout(t);
+}
+
+async function send(env, events) {
+  const alvos = [];
+  if (env.META_PIXEL_ID && env.META_CAPI_TOKEN) alvos.push(sendTo(env, env.META_PIXEL_ID, env.META_CAPI_TOKEN, events));
+  if (env.META_PIXEL_ID_2 && env.META_CAPI_TOKEN_2) alvos.push(sendTo(env, env.META_PIXEL_ID_2, env.META_CAPI_TOKEN_2, events));
+  await Promise.all(alvos);
 }
 
 // cadastro concluído (e início do teste Diamante, se ganhou)
