@@ -136,6 +136,17 @@ export function cookie(name, value, maxAgeSec) {
   return `${name}=${encodeURIComponent(value)}; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=${maxAgeSec}`;
 }
 
+// Rede do visitante: IPv4 inteiro; IPv6 pelos 4 primeiros blocos (/64), que mudam menos que o endereço completo
+export function ipNet(ip) {
+  ip = String(ip || '').toLowerCase();
+  if (!ip || ip === '0.0.0.0') return '';
+  if (!ip.includes(':')) return ip;
+  let [a, b] = ip.split('::');
+  const head = a ? a.split(':') : [], tail = b !== undefined && b ? b.split(':') : [];
+  const full = b !== undefined ? [...head, ...Array(8 - head.length - tail.length).fill('0'), ...tail] : head;
+  return full.slice(0, 4).map((x) => parseInt(x || '0', 16).toString(16)).join(':') + '::/64';
+}
+
 export function clientIp(request) {
   return request.headers.get('cf-connecting-ip') || '0.0.0.0';
 }

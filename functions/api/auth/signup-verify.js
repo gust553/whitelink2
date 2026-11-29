@@ -1,5 +1,5 @@
 import { json, fail, readJson, checkCode, createSession, sha256, randomHex, getCookie, cookie,
-  rateLimit, clientIp, DAY, TRIAL_DAYS } from '../../../src/lib.js';
+  rateLimit, clientIp, ipNet, DAY, TRIAL_DAYS } from '../../../src/lib.js';
 import { saveAttrib, trackSignup } from '../../../src/meta.js';
 
 // Passo 2 do cadastro: confere o código, cria a conta e decide se ganha o teste Diamante
@@ -53,14 +53,15 @@ export async function onRequestPost({ request, env, waitUntil }) {
   }
   if (!used) {
     // Alerta (não bloqueia): mesma internet de outro teste grátis nas últimas 24h
-    const ip = clientIp(request);
-    if (ip && ip !== '0.0.0.0') {
-      const r = await env.DB.prepare(
-        `SELECT COUNT(DISTINCT s.user_id) AS n FROM sessions s JOIN users u ON u.id = s.user_id
-         WHERE s.ip = ? AND u.id <> ? AND u.trial_until IS NOT NULL AND u.created_at >= ?`).bind(ip, userId, now - DAY).first();
-      if (r && r.n > 0) {
+    const ip = clientIp(request), net = ipNet(ip);
+    if (net) {
+      const rs = await env.DB.prepare(
+        `SELECT DISTINCT s.user_id AS uid, s.ip FROM sessions s JOIN users u ON u.id = s.user_id
+         WHERE u.id <> ? AND u.trial_until IS NOT NULL AND u.created_at >= ? AND s.created_at >= ?`).bind(userId, now - DAY, now - DAY).all();
+      const n = new Set((rs.results || []).filter((x) => ipNet(x.ip) === net).map((x) => x.uid)).size;
+      if (n > 0) {
         await env.DB.prepare('INSERT INTO fraud_log (kind, user_id, detail, ip, created_at) VALUES (?, ?, ?, ?, ?)')
-          .bind('ip_suspeito', userId, String(r.n), ip, now).run();
+          .bind('ip_suspeito', userId, String(n), ip, now).run();
       }
     }
     for (const [k, h] of hashes) {

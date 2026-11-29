@@ -1,4 +1,4 @@
-import { json, requireAdmin } from '../../../src/lib.js';
+import { json, requireAdmin, ipNet } from '../../../src/lib.js';
 
 // Antifraude: testes negados, clientes bloqueados, pagamentos bloqueados, celulares com muitos códigos
 export async function onRequestGet({ request, env }) {
@@ -10,7 +10,10 @@ export async function onRequestGet({ request, env }) {
     `SELECT f.id, f.kind, f.detail, f.ip, f.created_at, u.id AS uid, u.name, u.handle FROM fraud_log f LEFT JOIN users u ON u.id = f.user_id ORDER BY f.id DESC LIMIT 100`).all();
   const blocked = await env.DB.prepare("SELECT id, name, email, handle, created_at FROM users WHERE status = 'bloqueado' ORDER BY id DESC LIMIT 100").all();
   const badOrders = await env.DB.prepare("SELECT o.code, o.cents, o.note, o.created_at, u.name FROM orders o JOIN users u ON u.id = o.user_id WHERE o.status = 'bloqueado' ORDER BY o.id DESC LIMIT 50").all();
-  const sameIp = await env.DB.prepare("SELECT ip, COUNT(DISTINCT user_id) AS n FROM sessions WHERE created_at > ? AND ip <> '0.0.0.0' GROUP BY ip HAVING n >= 3 ORDER BY n DESC LIMIT 20").bind(now - 7 * DAY).all();
+  const ss = await env.DB.prepare("SELECT DISTINCT ip, user_id FROM sessions WHERE created_at > ? AND ip <> '0.0.0.0' LIMIT 5000").bind(now - 7 * DAY).all();
+  const byNet = new Map();
+  for (const x of ss.results || []) { const k = ipNet(x.ip); if (!k) continue; if (!byNet.has(k)) byNet.set(k, new Set()); byNet.get(k).add(x.user_id); }
+  const sameIp = { results: [...byNet].filter(([, s]) => s.size >= 3).map(([ip, s]) => ({ ip, n: s.size })).sort((a, b) => b.n - a.n).slice(0, 20) };
   const trials = await env.DB.prepare('SELECT COUNT(*) AS n FROM trial_registry WHERE kind = ?').bind('email').first();
   return json({
     ok: true, trialsGiven: trials.n,
