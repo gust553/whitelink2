@@ -59,12 +59,12 @@ body{min-height:100vh;min-height:100dvh}
     <div class="perk"><span aria-hidden="true">💎</span><span>3 dias grátis com tudo do Diamante. Depois continua no Prata, também grátis.</span></div>
     <label class="f">Seu nome<input class="in" id="sName" autocomplete="name" required maxlength="60"></label>
     <label class="f">E-mail<input class="in" id="sEmail" type="email" autocomplete="email" required></label>
-    <label class="f">Celular com DDD (WhatsApp)<input class="in" id="sPhone" type="tel" inputmode="numeric" placeholder="(11) 99999-9999" required></label>
+    <label class="f">Celular com DDD (WhatsApp)<input class="in" id="sPhone" type="tel" inputmode="numeric" placeholder="(11) 99999-9999" required><span id="sPhMsg" class="muted" style="font-size:13px"></span></label>
     <label class="f">@ do Instagram (opcional)<input class="in" id="sIg" placeholder="@seuperfil" autocomplete="off"></label>
     <label class="f">Endereço da sua página
       <div class="pre"><span>whitelink.site/</span><input class="in" id="sHandle" placeholder="seunome" required autocomplete="off"></div>
       <span id="sHMsg" class="muted" style="font-size:13px"></span></label>
-    <label class="f">Senha (mínimo 8, com letras e números)<input class="in" id="sPw" type="password" autocomplete="new-password" required></label>
+    <label class="f">Senha (mínimo 8, com letras e números)<input class="in" id="sPw" type="password" autocomplete="new-password" required><span id="sPwMsg" class="muted" style="font-size:13px"></span></label>
     <button class="link" type="button" id="sRefBtn" style="align-self:flex-start;padding:0">Tenho um código de indicação</button>
     <label class="f hide" id="sRefWrap">Código de indicação<input class="in" id="sRef" maxlength="30"></label>
     <label class="ck"><input type="checkbox" id="sTerms"><span>Li e aceito os <a href="/termos" target="_blank">Termos de uso</a> e a <a href="/privacidade" target="_blank">Política de privacidade</a></span></label>
@@ -135,10 +135,46 @@ body{min-height:100vh;min-height:100dvh}
   WL.api('me').then((d) => { if (d && d.ok) location.replace(NEXT); });
   show(location.hash === '#cadastro' || qs.get('h') || qs.get('ref') ? 'fSign' : 'fLogin');
 
+  // Ajuda no preenchimento: corrige o endereço sozinho e avisa antes de enviar
+  const slug = (v) => String(v || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase()
+    .replace(/^@/, '').replace(/[\s\-]+/g, '.').replace(/[^a-z0-9._]/g, '').replace(/\.{2,}/g, '.').replace(/^\.+/, '').slice(0, 30);
+  const phoneDigits = () => { let d = $('sPhone').value.replace(/\D/g, ''); if (d.length === 13 && d.startsWith('55')) d = d.slice(2); return d; };
+  const phoneOk = () => /^[1-9][0-9]9\d{8}$/.test(phoneDigits());
+  const pwState = (v) => { const miss = []; if (v.length < 8) miss.push('8 caracteres'); if (!/[a-zA-Z]/.test(v)) miss.push('uma letra'); if (!/\d/.test(v)) miss.push('um número'); return miss; };
+  function hint(el, ok, txt) { el.textContent = txt; el.className = ok ? 'ok' : 'err'; el.style.fontSize = '13px'; }
+  let handleTouched = !!$('sHandle').value;
+  $('sName').addEventListener('input', () => {
+    if (handleTouched) return;
+    const s = slug($('sName').value.split(' ').slice(0, 2).join(''));
+    if (s.length >= 3) { $('sHandle').value = s; $('sHandle').dispatchEvent(new Event('input')); }
+  });
+  $('sHandle').addEventListener('keydown', () => { handleTouched = true; });
+  $('sPhone').addEventListener('input', () => {
+    const d = phoneDigits();
+    if (d.length < 10) { $('sPhMsg').textContent = ''; return; }
+    hint($('sPhMsg'), phoneOk(), phoneOk() ? '✓ Celular ok' : '✗ Use DDD + celular com 9 na frente. Ex.: (11) 99999-9999');
+  });
+  $('sPw').addEventListener('input', () => {
+    const v = $('sPw').value; if (!v) { $('sPwMsg').textContent = ''; return; }
+    const m = pwState(v); hint($('sPwMsg'), !m.length, m.length ? '✗ Falta: ' + m.join(', ') : '✓ Senha ok');
+  });
+  $('sIg').addEventListener('blur', () => { const v = $('sIg').value.trim(); if (v) $('sIg').value = '@' + v.replace(/^https?:\/\/(www\.)?instagram\.com\//i, '').replace(/[\/?].*$/, '').replace(/^@/, '').replace(/\s+/g, ''); });
+  function localCheck() {
+    if ($('sName').value.trim().length < 2) return ['sName', 'Escreva seu nome.'];
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test($('sEmail').value.trim())) return ['sEmail', 'Confira o e-mail.'];
+    if (!phoneOk()) return ['sPhone', 'Celular inválido. Use DDD + número com 9, ex.: (11) 99999-9999.'];
+    if (slug($('sHandle').value).length < 3) return ['sHandle', 'Escolha o endereço da sua página (mínimo 3 letras).'];
+    const m = pwState($('sPw').value); if (m.length) return ['sPw', 'A senha precisa de ' + m.join(', ') + '.'];
+    if (!$('sTerms').checked) return ['sTerms', 'Marque que aceita os Termos de uso e a Política de privacidade.'];
+    return null;
+  }
+
   let t;
   $('sHandle').addEventListener('input', () => {
     clearTimeout(t);
-    const v = $('sHandle').value.trim();
+    const fixed = slug($('sHandle').value);
+    if (fixed !== $('sHandle').value) $('sHandle').value = fixed;
+    const v = fixed;
     if (!v) { $('sHMsg').textContent = ''; return; }
     t = setTimeout(async () => {
       const d = await WL.api('handle-check?h=' + encodeURIComponent(v));
@@ -172,6 +208,9 @@ body{min-height:100vh;min-height:100dvh}
 
   $('fSign').addEventListener('submit', async (e) => {
     e.preventDefault();
+    $('sHandle').value = slug($('sHandle').value).replace(/[._]+$/, '');
+    const bad = localCheck();
+    if (bad) { $('sErr').textContent = bad[1]; $(bad[0]).focus(); track('CadastroErroLocal', { campo: bad[0] }); return; }
     WL.busy($('sBtn'), true, 'Enviando…');
     track('CadastroEnviado');
     const d = await WL.api('auth/signup-start', 'POST', {

@@ -628,6 +628,7 @@ class Component extends DCLogic {
     if (v.fraud) {
       v.fraudKpis = [{ v: d.trialsGiven, l: 'testes grátis dados' }, { v: (d.suspicious || []).length, l: 'testes suspeitos' }, { v: d.denied.length, l: 'testes negados' }, { v: d.blocked.length, l: 'clientes bloqueados' }];
       v.fraudGroups = [
+        { t: 'Erros no cadastro (7 dias) — onde as pessoas travam', rows: (d.signupErrors || []).map((x) => ({ t: x.detail, d: x.n + (x.n === 1 ? ' vez' : ' vezes'), go: () => {} })), empty: (d.signupErrors || []).length ? '' : 'Nenhum.' },
         { t: 'Testes suspeitos (mesma internet de outro teste em 24h)', rows: (d.suspicious || []).map((x) => ({ t: (x.name || 'Conta apagada') + (x.handle ? ' (@' + x.handle + ')' : ''), d: x.why + ' · ' + fmtD(x.at), go: () => x.uid && this.openUser(x.uid) })), empty: (d.suspicious || []).length ? '' : 'Nenhum.' },
         { t: 'Testes negados (repetiram dados)', rows: d.denied.map((x) => ({ t: (x.name || 'Conta apagada') + (x.handle ? ' (@' + x.handle + ')' : ''), d: x.why + ' · ' + fmtD(x.at), go: () => x.uid && this.openUser(x.uid) })), empty: d.denied.length ? '' : 'Nenhum.' },
         { t: 'Mesmo endereço de internet em 3+ contas (7 dias)', rows: d.sameIp.map((x) => ({ t: x.ip, d: x.n + ' contas', go: () => {} })), empty: d.sameIp.length ? '' : 'Nenhum.' },
