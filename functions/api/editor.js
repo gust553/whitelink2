@@ -1,4 +1,14 @@
-import { json, fail, readJson, currentUser, publicUser, ensureSchema, loadPage, cleanBlocks, cleanAppearance, cleanText, pageTarget, parsePageRow, listPages } from '../../src/lib.js';
+import { json, fail, readJson, currentUser, publicUser, ensureSchema, loadPage, cleanBlocks, cleanAppearance, cleanText, pageTarget, parsePageRow, listPages, getUserSettings } from '../../src/lib.js';
+import { agendaCfg, creatorWa } from '../../src/biz.js';
+
+// Primeiro acesso: o que falta para a loja e a agenda aparecerem na página, e o WhatsApp para os modelos prontos
+async function setupInfo(env, u) {
+  try {
+    const st = await getUserSettings(env, u.id);
+    const pr = await env.DB.prepare('SELECT COUNT(*) AS n FROM products WHERE user_id = ? AND active = 1').bind(u.id).first();
+    return { wa: creatorWa(st, u), products: (pr && pr.n) || 0, services: agendaCfg(st).services.length };
+  } catch (e) { return { wa: '', products: 0, services: 0 }; }
+}
 
 // Editor: carrega e salva os blocos, o perfil e a aparência da página
 export async function onRequestGet({ request, env }) {
@@ -10,11 +20,11 @@ export async function onRequestGet({ request, env }) {
   if (t.missing) return fail('Página não encontrada.', 404, { pages });
   if (!t.main) {
     const pg = parsePageRow(t.row);
-    return json({ ok: true, user: publicUser(u), page: { id: t.row.id, handle: t.row.handle }, pages, profile: { title: t.row.title || '', bio: t.row.bio || '' }, blocks: pg.blocks, appearance: pg.appearance });
+    return json({ ok: true, user: publicUser(u), setup: await setupInfo(env, u), page: { id: t.row.id, handle: t.row.handle }, pages, profile: { title: t.row.title || '', bio: t.row.bio || '' }, blocks: pg.blocks, appearance: pg.appearance });
   }
   const prof = (await env.DB.prepare('SELECT title, bio FROM profiles WHERE user_id = ?').bind(u.id).first()) || {};
   const page = await loadPage(env, u.id);
-  return json({ ok: true, user: publicUser(u), page: { id: 0, handle: u.handle }, pages, profile: { title: prof.title || u.name, bio: prof.bio || '' }, blocks: page.blocks, appearance: page.appearance });
+  return json({ ok: true, user: publicUser(u), setup: await setupInfo(env, u), page: { id: 0, handle: u.handle }, pages, profile: { title: prof.title || u.name, bio: prof.bio || '' }, blocks: page.blocks, appearance: page.appearance });
 }
 
 export async function onRequestPut({ request, env }) {
