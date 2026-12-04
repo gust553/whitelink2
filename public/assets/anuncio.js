@@ -6,6 +6,8 @@
     var me = res[0], an = res[1];
     if (!me.ok || !an.ok || !an.on) return;
     var u = me.user || me, W = window.WL_PLANOS || {};
+    // primeiro dia do teste: deixa a pessoa montar a página em paz (o painel já mostra o aviso do teste)
+    if (u.trial && u.until && u.until - Date.now() > 2 * 86400000) return;
     var days = u.until ? Math.max(0, Math.ceil((u.until - Date.now()) / 86400000)) : 0;
     var lv = u.agency ? 3 : { prata: 0, ouro: 1, diamante: 2 }[u.plan] || 0;
     var c;
