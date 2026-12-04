@@ -47,6 +47,24 @@
 .pgs{display:flex;gap:8px;overflow-x:auto;margin-bottom:12px;scrollbar-width:none}
 .pgs button{flex:none;height:38px;padding:0 14px;border-radius:999px;border:1px solid #2A2A34;background:#14141B;color:#C9C9D6;font-size:14px;cursor:pointer;font-family:inherit}
 .pgs button[aria-selected="true"]{background:#F3F3F7;color:#0E0E14;border-color:#F3F3F7;font-weight:600}
+.tbox{margin-top:12px;padding:14px 16px;border-radius:16px;display:flex;flex-direction:column;gap:6px;border:1px solid}
+.tbox b{font-size:15.5px}.tbox span{font-size:14px;line-height:1.45;color:#C9C9D6}.tbox .btn{align-self:flex-start;margin-top:4px}
+.ck{margin-top:12px;display:flex;flex-direction:column;gap:4px;padding:16px 18px 8px}
+.ck-h{display:flex;align-items:center;gap:10px}.ck-h b{font-size:16.5px;flex:1}.ck-h>span{font-size:13px;color:#D4FF3A;font-weight:600}
+.ck-bar{height:6px;border-radius:9px;background:#26262F;overflow:hidden;margin:6px 0 4px}.ck-bar i{display:block;height:100%;background:#D4FF3A;border-radius:9px;transition:width .3s}
+.ck-i{display:flex;align-items:center;gap:12px;width:100%;padding:10px 2px;background:transparent;border:none;border-top:1px solid #22222B;color:inherit;text-align:left;cursor:pointer;font-family:inherit}
+.ck-bar+.ck-i{border-top:none}
+.ck-dot{width:26px;height:26px;border-radius:50%;border:2px solid #3A3A46;display:flex;align-items:center;justify-content:center;flex:none;font-size:13px;font-weight:700;color:#0E0E14}
+.ck-i[aria-pressed="true"] .ck-dot{background:#D4FF3A;border-color:#D4FF3A}
+.ck-i[aria-pressed="true"] .ck-t b{color:#8A8A9A;text-decoration:line-through}
+.ck-t{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}.ck-t b{font-size:14.5px;font-weight:600}.ck-t span{font-size:13px;color:#9C9CAD;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.card.tpl{display:flex;flex-direction:column;gap:8px;padding:20px}
+.tpl-g{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin:8px 0 4px}
+.tpl-b{display:flex;flex-direction:column;align-items:flex-start;gap:4px;padding:14px;border-radius:16px;border:1px solid #2A2A34;background:#1A1A22;color:inherit;text-align:left;cursor:pointer;font-family:inherit}
+.tpl-b:hover{border-color:#D4FF3A}.tpl-b b{font-size:15px}.tpl-b span{font-size:13px;color:#9C9CAD;line-height:1.35}.tpl-e{font-size:24px;color:inherit !important}
+.bio-link{display:flex;align-items:center;gap:10px;padding:10px 10px 10px 14px;border-radius:14px;background:#1A1A22;border:1px solid #2A2A34;margin-bottom:14px}
+.bio-link code{flex:1;min-width:0;font:600 14.5px Inter;color:#D4FF3A;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.steps{margin:0 0 12px;padding-left:22px;display:flex;flex-direction:column;gap:10px;font-size:15px;line-height:1.45;color:#E4E4EC}
 </style>
 </helmet>
 <div>
@@ -81,9 +99,33 @@
       </div>
       <sc-if value="{{saveError}}" hint-placeholder-val="{{ false }}"><div style="margin-top: 10px; padding: 12px 14px; border-radius: 14px; background: #2A1512; color: #FFB4A3; font-size: 14px">{{saveText}}</div></sc-if>
 
+      <sc-if value="{{trialBox}}" hint-placeholder-val="{{ false }}">
+        <div class="tbox" style="{{trialStyle}}">
+          <b>{{trialTitle}}</b>
+          <span>{{trialSub}}</span>
+          <a class="btn sm" href="/painel/plano">{{trialCta}}</a>
+        </div>
+      </sc-if>
+      <sc-if value="{{ckShow}}" hint-placeholder-val="{{ false }}">
+        <div class="card ck">
+          <div class="ck-h"><b>Deixe sua página pronta</b><span>{{ckCount}}</span><button class="link-btn" onClick="{{ckHide}}" style="color: #9C9CAD; padding: 4px">Esconder</button></div>
+          <div class="ck-bar"><i style="{{ckBar}}"></i></div>
+          <sc-for list="{{ckItems}}" as="c" hint-placeholder-count="4">
+            <button class="ck-i" onClick="{{c.go}}" aria-pressed="{{c.done}}"><span class="ck-dot">{{c.mark}}</span><span class="ck-t"><b>{{c.t}}</b><span>{{c.s}}</span></span><svg class="chev" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M9 5l7 7-7 7"/></svg></button>
+          </sc-for>
+        </div>
+      </sc-if>
+
       <div class="sec-t">Seus links<button class="hq" data-help="blocos" aria-label="Ajuda">?</button></div>
       <sc-if value="{{empty}}" hint-placeholder-val="{{ false }}">
-        <div class="card" style="padding: 28px 20px; text-align: center; color: #9C9CAD; font-size: 15px">Toque em <b style="color: #D4FF3A">Adicionar</b> para criar seu primeiro link.</div>
+        <div class="card tpl">
+          <b style="font-size: 17px">Comece com um modelo pronto</b>
+          <span style="color: #9C9CAD; font-size: 14px">Escolha o que mais combina com você. Os botões já vêm prontos e dá pra mudar tudo depois.</span>
+          <div class="tpl-g">
+            <sc-for list="{{templates}}" as="m" hint-placeholder-count="3"><button class="tpl-b" onClick="{{m.use}}"><span class="tpl-e" aria-hidden="true">{{m.emoji}}</span><b>{{m.label}}</b><span>{{m.desc}}</span></button></sc-for>
+          </div>
+          <button class="link-btn" onClick="{{openAdd}}" style="color: #C9C9D6; align-self: center">Prefiro começar do zero</button>
+        </div>
       </sc-if>
       <sc-if value="{{hasBlocks}}" hint-placeholder-val="{{ true }}">
       <div class="list">
@@ -242,6 +284,23 @@
     </div>
   </sc-if>
 
+  <sc-if value="{{sheetBio}}" hint-placeholder-val="{{ false }}">
+    <div class="scrim" onClick="{{closeSheet}}">
+      <div class="sheet" onClick="{{stop}}">
+        <div class="grab"></div>
+        <h2>Coloque o link na bio</h2>
+        <div class="bio-link"><code>whitelink.site/{{handle}}</code><button class="btn sm" onClick="{{ckCopy}}">Copiar</button></div>
+        <ol class="steps">
+          <li>Copie o link acima e abra o <b>Instagram</b> no seu perfil.</li>
+          <li>Toque em <b>Editar perfil</b> › <b>Links</b> › <b>Adicionar link externo</b>.</li>
+          <li>Cole o link no campo <b>URL</b> e toque em <b>✓</b> para salvar.</li>
+        </ol>
+        <p style="color: #9C9CAD; font-size: 13.5px; margin: 0 0 14px">Use o mesmo link no TikTok, no WhatsApp e na figurinha de link dos Stories.</p>
+        <button class="btn full" onClick="{{ckBioDone}}">Já coloquei na bio ✓</button>
+      </div>
+    </div>
+  </sc-if>
+
   <sc-if value="{{toast}}" hint-placeholder-val="{{ false }}"><div class="toast" role="status">{{toast}}</div></sc-if>
 </div>
 </x-dc>
@@ -263,7 +322,39 @@ class Component extends DCLogic {
     if ({ ouro: 1, diamante: 1 }[d.user.plan]) DC.api('biz').then((z) => { if (z.ok) this.setState({ quizzes: z.quizzes }); });
     this.setState({ loading: false, user: d.user, blocks: d.blocks, title: d.profile.title || '', bio: d.profile.bio || '',
       theme: a.theme || 0, tk: a.tk || '', font: a.font || 0, shape: a.shape == null ? 1 : a.shape, acc: a.acc || '',
-      custom: a.custom || null, useCustom: !!a.useCustom, avatar: a.avatar || '', cover: a.cover || '', coverVideo: a.coverVideo || '', anim: a.anim || 'subir', page: d.page || { id: 0, handle: d.user.handle }, pages: d.pages || [], np: {} });
+      custom: a.custom || null, useCustom: !!a.useCustom, avatar: a.avatar || '', cover: a.cover || '', coverVideo: a.coverVideo || '', anim: a.anim || 'subir', page: d.page || { id: 0, handle: d.user.handle }, pages: d.pages || [], np: {},
+      setup: d.setup || {}, ck: this.ckLoad((d.page && d.page.handle) || d.user.handle) });
+  }
+  ckLoad(h) { try { return JSON.parse(localStorage.getItem('wl_ck_' + h) || '{}') || {}; } catch (e) { return {}; } }
+  ckSet(patch) {
+    const ck = Object.assign({}, this.state.ck, patch);
+    const h = (this.state.page && this.state.page.handle) || (this.state.user || {}).handle;
+    try { localStorage.setItem('wl_ck_' + h, JSON.stringify(ck)); } catch (e) {}
+    this.setState({ ck });
+  }
+  templates() {
+    return {
+      loja: { emoji: '🛍️', label: 'Vendo produtos', desc: 'Vitrine com carrinho e pagamento por Pix', bio: 'Escolha, coloque no carrinho e pague por Pix 👇',
+        blocks: [['store', 'Ver produtos e comprar', ''], ['link', 'Falar no WhatsApp', 'wa'], ['link', 'Meu Instagram', 'ig']] },
+      agenda: { emoji: '✂️', label: 'Atendo com horário', desc: 'Barbearia, salão, estética, consultas', bio: 'Escolha o dia e o horário e confirme pelo WhatsApp 👇',
+        blocks: [['booking', 'Agendar horário', ''], ['link', 'Falar no WhatsApp', 'wa'], ['link', 'Meu Instagram', 'ig'], ['link', 'Como chegar', '']] },
+      criador: { emoji: '🎬', label: 'Crio conteúdo', desc: 'Redes, vídeos e parcerias com marcas', bio: 'Todos os meus links em um só lugar 👇',
+        blocks: [['link', 'Meu Instagram', 'ig'], ['link', 'Meu TikTok', ''], ['link', 'Meu canal no YouTube', ''], ['mediakit', 'Mídia kit para marcas', ''], ['link', 'Parcerias pelo WhatsApp', 'wa']] }
+    };
+  }
+  applyTemplate(key, plan, limit, NEED) {
+    const T = this.templates()[key];
+    const s = this.state;
+    const u = s.user || {};
+    const st = s.setup || {};
+    const src = { wa: st.wa ? 'https://wa.me/' + st.wa : '', ig: u.instagram ? 'https://instagram.com/' + u.instagram : '' };
+    let n = 0;
+    const blocks = T.blocks
+      .filter((x) => (NEED[x[0]] || 0) <= plan)
+      .filter((x) => x[0] !== 'link' || !limit || ++n <= limit)
+      .map((x) => ({ id: this.uid++, kind: x[0], title: x[1], url: src[x[2]] || '', on: true }));
+    this.change({ blocks: s.blocks.concat(blocks), bio: s.bio || T.bio });
+    this.flash('Modelo aplicado! Complete o que estiver com ⚠');
   }
   flash(t) { this.setState({ toast: t }); clearTimeout(this.tt); this.tt = setTimeout(() => this.setState({ toast: '' }), 1800); }
   change(patch) {
@@ -331,6 +422,60 @@ class Component extends DCLogic {
   update(id, patch) {
     this.change({ blocks: this.state.blocks.map((b) => (b.id === id ? Object.assign({}, b, patch) : b)) });
   }
+  firstAccess(s, u, list, plan, limit, links, NEED, warn, pgH) {
+    const out = {};
+    // Aviso do fim do teste (e do que some da página depois dele)
+    const ouroOn = list.filter((b) => b.on && (NEED[b.kind] || 0) >= 1).length;
+    const overLinks = Math.max(0, list.filter((b) => b.kind === 'link' && b.on && !warn(b)).length - 3);
+    const nB = (n) => n + (n === 1 ? ' bloco do plano Ouro' : ' blocos do plano Ouro');
+    const nL = (n) => n + (n === 1 ? ' link além do limite de 3' : ' links além do limite de 3');
+    if (u.trial && u.until) {
+      const tz = { timeZone: 'America/Sao_Paulo' };
+      const dKey = (t) => new Date(t).toLocaleDateString('pt-BR', tz);
+      const hh = new Date(u.until).toLocaleTimeString('pt-BR', Object.assign({ hour: '2-digit', minute: '2-digit' }, tz));
+      const today = dKey(Date.now()), end = dKey(u.until), tmr = dKey(Date.now() + 86400000);
+      const when = end === today ? 'hoje' : end === tmr ? 'amanhã' : 'dia ' + end.slice(0, 5);
+      const left = u.until - Date.now();
+      const parts = [ouroOn ? nB(ouroOn) : '', overLinks ? nL(overLinks) : ''].filter(Boolean);
+      out.trialBox = true;
+      out.trialTitle = 'Seu Diamante grátis termina ' + when + ' às ' + hh;
+      out.trialSub = 'Depois, sua página continua no ar no Prata grátis' + (parts.length ? ', mas ' + parts.join(' e ') + (ouroOn + overLinks === 1 ? ' sai dela.' : ' saem dela.') : ', com até 3 links.');
+      out.trialCta = 'Manter tudo liberado';
+      out.trialStyle = left <= 86400000 ? 'background: #2A2110; border-color: #5C4515' : 'background: #121A22; border-color: #23384A';
+    } else if (plan === 0 && (ouroOn || overLinks)) {
+      const n = ouroOn + overLinks;
+      out.trialBox = true;
+      out.trialTitle = n + (n === 1 ? ' item está escondido' : ' itens estão escondidos') + ' da sua página';
+      out.trialSub = 'São do plano Ouro ou passam do limite de 3 links do Prata grátis. Ative um plano e eles voltam na hora.';
+      out.trialCta = 'Ver planos';
+      out.trialStyle = 'background: #2A2110; border-color: #5C4515';
+    } else out.trialBox = false;
+    // Lista "deixe sua página pronta"
+    const ck = s.ck || {};
+    const warned = list.filter((b) => b.on && (NEED[b.kind] || 0) <= plan && warn(b));
+    const good = list.filter((b) => b.on && (NEED[b.kind] || 0) <= plan && b.kind !== 'text' && !warn(b));
+    const linksOk = good.length > 0 && warned.length === 0;
+    const copy = async () => { try { await navigator.clipboard.writeText('https://whitelink.site/' + pgH); } catch (e) {} this.ckSet({ copy: true }); this.flash('Link copiado!'); };
+    const items = [
+      { t: 'Coloque sua foto e seu nome', s: s.avatar ? 'Pronto' : 'Quem visita confia mais numa página com foto', done: !!s.avatar, go: () => this.setState({ sheet: 'profile' }) },
+      { t: 'Deixe seus botões prontos', done: linksOk,
+        s: warned.length ? warned.length + (warned.length === 1 ? ' item precisa' : ' itens precisam') + ' de atenção (marcados com ⚠)' : (good.length ? 'Pronto' : 'Escolha um modelo pronto abaixo'),
+        go: () => { if (warned.length) this.setState({ sheet: 'edit', editing: warned[0].id }); else if (!list.length) this.setState({ sheet: 'add' }); } },
+      { t: 'Copie o link da sua página', s: 'whitelink.site/' + pgH, done: !!ck.copy, go: copy },
+      { t: 'Coloque o link na bio do Instagram', s: ck.bio ? 'Pronto' : 'Passo a passo em 3 toques', done: !!ck.bio, go: () => this.setState({ sheet: 'bio' }) }
+    ].map((x) => Object.assign(x, { mark: x.done ? '✓' : '' }));
+    const done = items.filter((x) => x.done).length;
+    out.ckShow = !ck.hide && done < items.length && list.length > 0; // página vazia: primeiro o modelo pronto
+    out.ckItems = items;
+    out.ckCount = done + ' de ' + items.length;
+    out.ckBar = 'width: ' + Math.round((done / items.length) * 100) + '%';
+    out.ckHide = () => this.ckSet({ hide: true });
+    out.ckCopy = copy;
+    out.ckBioDone = () => { this.ckSet({ bio: true, copy: true }); this.setState({ sheet: null }); this.flash('Boa! Sua página está pronta pra receber visitas.'); };
+    const T = this.templates();
+    out.templates = Object.keys(T).map((k) => ({ emoji: T[k].emoji, label: T[k].label, desc: T[k].desc, use: () => this.applyTemplate(k, plan, limit, NEED) }));
+    return out;
+  }
   renderVals() {
     const K = this.kinds();
     const s = this.state;
@@ -355,12 +500,21 @@ class Component extends DCLogic {
     const tierC = ['#C9CDD6', '#F2C14E', '#8FE3FF'];
     const sw = (on) => 'background: ' + (on ? '#D4FF3A' : '#33333E') + '; justify-content: ' + (on ? 'flex-end' : 'flex-start');
     const knob = (on) => 'background: ' + (on ? '#0E0E14' : '#A7A7B8');
+    const setup = s.setup || {};
+    const okUrl = (v) => /^(https?:\/\/)?[^\s.]+\.[^\s]{2,}/i.test(String(v || '').trim());
+    const warn = (b) => {
+      if (['link', 'video', 'gallery'].includes(b.kind) && !okUrl(b.url)) return '⚠ Falta o link: ainda não aparece na página';
+      if (b.kind === 'pix' && !String(b.url || '').trim()) return '⚠ Falta a chave Pix: ainda não aparece na página';
+      if (b.kind === 'store' && !setup.products) return '⚠ Cadastre um produto para a loja aparecer';
+      if (b.kind === 'booking' && !setup.services) return '⚠ Cadastre um serviço para a agenda aparecer';
+      return '';
+    };
     const blocks = list.map((b, i) => {
       const k = K[b.kind] || K.link;
       const hidden = NEED[b.kind] > plan;
       return {
         title: b.title, ic: k.ic, svg: k.svg, featured: !!b.featured, on: b.on,
-        sub: hidden ? 'Só no Ouro' : (b.on ? '' : 'Escondido'),
+        sub: hidden ? 'Só no Ouro' : (b.on ? warn(b) : 'Escondido'),
         cls: 'row' + (s.over === i && s.drag !== null && s.drag !== i ? ' over' : ''),
         rowStyle: 'padding-left: 6px; opacity: ' + (b.on ? (s.drag === i ? '.5' : '1') : '.5'),
         toggleLabel: b.on ? 'Esconder bloco' : 'Mostrar bloco',
@@ -456,12 +610,13 @@ class Component extends DCLogic {
       limitColor: full ? '#F2C14E' : '#C9C9D6',
       saveText: saveMap[s.saved][0], saveColor: saveMap[s.saved][1], saveError: s.saved === 'error',
       copyLabel: 'Copiar',
-      copyLink: async () => { try { await navigator.clipboard.writeText('https://whitelink.site/' + pgH); } catch (e) {} this.flash('Link copiado!'); },
+      copyLink: async () => { try { await navigator.clipboard.writeText('https://whitelink.site/' + pgH); } catch (e) {} this.ckSet({ copy: true }); this.flash('Link copiado!'); },
       share: async () => {
         const url = 'https://whitelink.site/' + pgH;
-        if (navigator.share) { try { await navigator.share({ title: title, url: url }); return; } catch (e) { return; } }
+        if (navigator.share) { try { await navigator.share({ title: title, url: url }); this.ckSet({ copy: true }); return; } catch (e) { return; } }
         try { await navigator.clipboard.writeText(url); } catch (e) {} this.flash('Link copiado!');
       },
+      ...this.firstAccess(s, u, list, plan, limit, links, NEED, warn, pgH),
       count: list.length, empty: list.length === 0, hasBlocks: list.length > 0,
       blocks: blocks, ed: ed,
       visible: visible, showBrand: plan === 0, isPrata: plan === 0,
@@ -472,7 +627,7 @@ class Component extends DCLogic {
       bg: th.bg, fg: th.fg, card: th.card, muted: th.muted, accent: th.accent,
       tcls: 't-' + tk, phStyle: plan >= 1 && basic ? 'font-family: ' + fonts[s.font] : '',
       fontStack: fonts[plan >= 1 ? s.font : 0],
-      sheetAdd: s.sheet === 'add', sheetEdit: s.sheet === 'edit' && !!eb, sheetProfile: s.sheet === 'profile', sheetPreview: s.sheet === 'preview',
+      sheetBio: s.sheet === 'bio', sheetAdd: s.sheet === 'add', sheetEdit: s.sheet === 'edit' && !!eb, sheetProfile: s.sheet === 'profile', sheetPreview: s.sheet === 'preview',
       openAdd: () => this.setState({ sheet: 'add' }),
       openProfile: () => this.setState({ sheet: 'profile' }),
       openPreview: () => this.setState({ sheet: 'preview' }),
